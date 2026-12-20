@@ -8,7 +8,7 @@ use clap::{Parser, Subcommand};
 use std::collections::HashMap;
 use std::ffi::{c_void, CString};
 use std::fs::File;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{mpsc, Arc, Mutex};
@@ -31,6 +31,26 @@ unsafe extern "C" {
     fn lt_destroy(ctx: *mut c_void);
     fn lt_load_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
     fn lt_eval_batch(
+        ctx: *mut c_void,
+        player: *const u64,
+        opponent: *const u64,
+        sym_ids: *const u8,
+        b: i32,
+        pred_out: *mut f32,
+    );
+
+    fn ltv2_create(
+        max_b: i32,
+        c_emb: i32,
+        c: i32,
+        n_blocks: i32,
+        n_heads: i32,
+        use_bf16: i32,
+        seed: u64,
+    ) -> *mut c_void;
+    fn ltv2_destroy(ctx: *mut c_void);
+    fn ltv2_load_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
+    fn ltv2_eval_batch(
         ctx: *mut c_void,
         player: *const u64,
         opponent: *const u64,
@@ -349,8 +369,82 @@ pub trait Evaluator {
     fn eval_batch(&mut self, boards: &[Board]) -> Vec<f32>;
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EvalBackend {
+    V1,
+    V2,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DetectedModel {
+    V1 {
+        c_emb: i32,
+        channels: i32,
+        blocks: i32,
+        use_corners: bool,
+    },
+    V2 {
+        c_emb: i32,
+        channels: i32,
+        blocks: i32,
+        heads: i32,
+        step: u64,
+    },
+}
+
+fn parse_model_header(hdr: &[u8]) -> Option<DetectedModel> {
+    if hdr.len() < 32 {
+        return None;
+    }
+    let rd_i32 = |off: usize| -> i32 {
+        i32::from_le_bytes(hdr[off..off + 4].try_into().unwrap())
+    };
+    let rd_u32 = |off: usize| -> u32 {
+        u32::from_le_bytes(hdr[off..off + 4].try_into().unwrap())
+    };
+    if &hdr[0..8] == b"LTV20001" {
+        let c_emb = rd_i32(8);
+        let channels = rd_i32(12);
+        let blocks = rd_i32(16);
+        let heads = rd_i32(20);
+        let step = if hdr.len() >= 40 {
+            u64::from_le_bytes(hdr[32..40].try_into().unwrap())
+        } else {
+            0
+        };
+        Some(DetectedModel::V2 {
+            c_emb,
+            channels,
+            blocks,
+            heads,
+            step,
+        })
+    } else if &hdr[0..8] == b"LTN2\0\0\0\0" {
+        let c_emb = rd_u32(8) as i32;
+        let channels = rd_u32(12) as i32;
+        let blocks = rd_u32(16) as i32;
+        let use_corners = rd_u32(20) != 0;
+        Some(DetectedModel::V1 {
+            c_emb,
+            channels,
+            blocks,
+            use_corners,
+        })
+    } else {
+        None
+    }
+}
+
+fn detect_model_header(path: &PathBuf) -> Option<DetectedModel> {
+    let mut f = File::open(path).ok()?;
+    let mut buf = [0u8; 40];
+    let n = f.read(&mut buf).ok()?;
+    parse_model_header(&buf[..n])
+}
+
 pub struct GpuLineTableEval {
     ctx: *mut c_void,
+    backend: EvalBackend,
     max_b: usize,
     d4_avg: usize,
     pl_buf: Vec<u64>,
@@ -371,36 +465,124 @@ impl GpuLineTableEval {
         d4_avg: usize,
     ) -> Self {
         assert!((1..=8).contains(&d4_avg), "d4_avg must be in 1..=8");
-        let ctx = unsafe {
-            lt_create(
-                max_b as i32,
-                c_emb,
-                channels,
-                blocks,
-                i32::from(use_corners),
-                i32::from(use_bf16),
-                1,
-            )
-        };
-        assert!(!ctx.is_null(), "lt_create failed");
         let cstr = CString::new(weights_path.to_str().expect("utf8 weights path")).unwrap();
-        let rc = unsafe { lt_load_weights(ctx, cstr.as_ptr()) };
-        assert_eq!(rc, 0, "failed to load weights from {}", weights_path.display());
+        let detected = detect_model_header(weights_path);
+        let (ctx, backend, effective_d4_avg) = match detected {
+            Some(DetectedModel::V2 {
+                c_emb: hc_emb,
+                channels: hc,
+                blocks: hblk,
+                heads: hheads,
+                step,
+            }) => {
+                if d4_avg > 1 {
+                    eprintln!(
+                        "[eval] Note: LineTableNet v2 is exact D4-invariant; forcing d4_avg=1 (requested {})",
+                        d4_avg
+                    );
+                }
+                eprintln!(
+                    "[eval] Loaded LineTableNet v2 (C_emb={}, C={}, Blocks={}, Heads={}, step={}, bf16={}) from {}",
+                    hc_emb, hc, hblk, hheads, step, use_bf16, weights_path.display()
+                );
+                let ctx = unsafe {
+                    ltv2_create(
+                        max_b as i32,
+                        hc_emb,
+                        hc,
+                        hblk,
+                        hheads,
+                        i32::from(use_bf16),
+                        1,
+                    )
+                };
+                assert!(!ctx.is_null(), "ltv2_create failed");
+                let rc = unsafe { ltv2_load_weights(ctx, cstr.as_ptr()) };
+                assert_eq!(rc, 0, "failed to load v2 weights from {}", weights_path.display());
+                (ctx, EvalBackend::V2, 1usize)
+            }
+            Some(DetectedModel::V1 {
+                c_emb: hc_emb,
+                channels: hc,
+                blocks: hblk,
+                use_corners: hcorners,
+            }) => {
+                eprintln!(
+                    "[eval] Loaded LineTableNet v1 (C_emb={}, C={}, Blocks={}, corners={}, bf16={}, d4_avg={}) from {}",
+                    hc_emb, hc, hblk, hcorners, use_bf16, d4_avg, weights_path.display()
+                );
+                let ctx = unsafe {
+                    lt_create(
+                        max_b as i32,
+                        hc_emb,
+                        hc,
+                        hblk,
+                        i32::from(hcorners),
+                        i32::from(use_bf16),
+                        1,
+                    )
+                };
+                assert!(!ctx.is_null(), "lt_create failed");
+                let rc = unsafe { lt_load_weights(ctx, cstr.as_ptr()) };
+                assert_eq!(rc, 0, "failed to load v1 weights from {}", weights_path.display());
+                (ctx, EvalBackend::V1, d4_avg)
+            }
+            None => {
+                let ctx = unsafe {
+                    lt_create(
+                        max_b as i32,
+                        c_emb,
+                        channels,
+                        blocks,
+                        i32::from(use_corners),
+                        i32::from(use_bf16),
+                        1,
+                    )
+                };
+                assert!(!ctx.is_null(), "lt_create failed");
+                let rc = unsafe { lt_load_weights(ctx, cstr.as_ptr()) };
+                assert_eq!(rc, 0, "failed to load weights from {}", weights_path.display());
+                (ctx, EvalBackend::V1, d4_avg)
+            }
+        };
         Self {
             ctx,
+            backend,
             max_b,
-            d4_avg,
+            d4_avg: effective_d4_avg,
             pl_buf: Vec::with_capacity(max_b),
             op_buf: Vec::with_capacity(max_b),
             sym_buf: Vec::with_capacity(max_b),
             out_buf: vec![0.0f32; max_b],
         }
     }
+
+    #[inline]
+    unsafe fn eval_raw(
+        &mut self,
+        player: *const u64,
+        opponent: *const u64,
+        sym_ids: *const u8,
+        b: i32,
+        pred_out: *mut f32,
+    ) {
+        match self.backend {
+            EvalBackend::V1 => unsafe {
+                lt_eval_batch(self.ctx, player, opponent, sym_ids, b, pred_out);
+            },
+            EvalBackend::V2 => unsafe {
+                ltv2_eval_batch(self.ctx, player, opponent, sym_ids, b, pred_out);
+            },
+        }
+    }
 }
 
 impl Drop for GpuLineTableEval {
     fn drop(&mut self) {
-        unsafe { lt_destroy(self.ctx) };
+        match self.backend {
+            EvalBackend::V1 => unsafe { lt_destroy(self.ctx) },
+            EvalBackend::V2 => unsafe { ltv2_destroy(self.ctx) },
+        }
     }
 }
 
@@ -421,15 +603,11 @@ impl Evaluator for GpuLineTableEval {
                     self.pl_buf.push(bd.p);
                     self.op_buf.push(bd.o);
                 }
+                let pl_ptr = self.pl_buf.as_ptr();
+                let op_ptr = self.op_buf.as_ptr();
+                let out_ptr = self.out_buf.as_mut_ptr();
                 unsafe {
-                    lt_eval_batch(
-                        self.ctx,
-                        self.pl_buf.as_ptr(),
-                        self.op_buf.as_ptr(),
-                        std::ptr::null(),
-                        b as i32,
-                        self.out_buf.as_mut_ptr(),
-                    );
+                    self.eval_raw(pl_ptr, op_ptr, std::ptr::null(), b as i32, out_ptr);
                 }
                 results[start..start + b].copy_from_slice(&self.out_buf[..b]);
                 start += b;
@@ -453,15 +631,12 @@ impl Evaluator for GpuLineTableEval {
                     }
                 }
                 let total_b = nb * k;
+                let pl_ptr = self.pl_buf.as_ptr();
+                let op_ptr = self.op_buf.as_ptr();
+                let sym_ptr = self.sym_buf.as_ptr();
+                let out_ptr = self.out_buf.as_mut_ptr();
                 unsafe {
-                    lt_eval_batch(
-                        self.ctx,
-                        self.pl_buf.as_ptr(),
-                        self.op_buf.as_ptr(),
-                        self.sym_buf.as_ptr(),
-                        total_b as i32,
-                        self.out_buf.as_mut_ptr(),
-                    );
+                    self.eval_raw(pl_ptr, op_ptr, sym_ptr, total_b as i32, out_ptr);
                 }
                 for i in 0..nb {
                     let mut s = 0.0f32;
@@ -2355,6 +2530,62 @@ fn run_self_test() {
     assert_eq!(select_safe_move(&info, ResState::Unresolved), 10u8);
     println!("   Safe Decision draw-preservation guard OK");
 
+    // 5b. Test .ltn2 (v1) and .ltv2 (v2) model header auto-detection (pure CPU, no GPU)
+    {
+        let mut v1_hdr = [0u8; 40];
+        v1_hdr[0..8].copy_from_slice(b"LTN2\0\0\0\0");
+        v1_hdr[8..12].copy_from_slice(&32u32.to_le_bytes());
+        v1_hdr[12..16].copy_from_slice(&192u32.to_le_bytes());
+        v1_hdr[16..20].copy_from_slice(&6u32.to_le_bytes());
+        v1_hdr[20..24].copy_from_slice(&1u32.to_le_bytes());
+        assert_eq!(
+            parse_model_header(&v1_hdr),
+            Some(DetectedModel::V1 {
+                c_emb: 32,
+                channels: 192,
+                blocks: 6,
+                use_corners: true,
+            })
+        );
+
+        let mut v2_hdr = [0u8; 40];
+        v2_hdr[0..8].copy_from_slice(b"LTV20001");
+        v2_hdr[8..12].copy_from_slice(&32i32.to_le_bytes());
+        v2_hdr[12..16].copy_from_slice(&256i32.to_le_bytes());
+        v2_hdr[16..20].copy_from_slice(&6i32.to_le_bytes());
+        v2_hdr[20..24].copy_from_slice(&8i32.to_le_bytes());
+        v2_hdr[32..40].copy_from_slice(&30000u64.to_le_bytes());
+        assert_eq!(
+            parse_model_header(&v2_hdr),
+            Some(DetectedModel::V2 {
+                c_emb: 32,
+                channels: 256,
+                blocks: 6,
+                heads: 8,
+                step: 30000,
+            })
+        );
+        println!("   Model header auto-detection (v1 .ltn2 & v2 .ltv2) OK");
+        let live_v2 = PathBuf::from("local/models/linetable_v2_c256_b6_all60_100k.ltv2");
+        if live_v2.exists() {
+            let det = detect_model_header(&live_v2);
+            assert!(
+                matches!(
+                    det,
+                    Some(DetectedModel::V2 {
+                        c_emb: 32,
+                        channels: 256,
+                        blocks: 6,
+                        heads: 8,
+                        ..
+                    })
+                ),
+                "unexpected live v2 header: {det:?}"
+            );
+            println!("   Verified live v2 checkpoint header on disk: {det:?} OK");
+        }
+    }
+
     // 6. Test full 1-game playout vs Edax L1 using CPU MockEval (verifies Edax GTP harness end-to-end!)
     let edax_bin = PathBuf::from("/home/azure/dev/edax-reversi/bin/lEdax-x86-64-v3");
     let edax_eval = PathBuf::from("/home/azure/dev/edax-reversi/bin/data/eval.dat");
@@ -3227,11 +3458,15 @@ enum Cmd {
         batch_leaves: usize,
         #[arg(long, default_value_t = 12)]
         leaf_exact: u32,
+        #[arg(long)]
+        fp32: bool,
     },
-    /// Benchmark raw GPU lt_eval_batch latency & throughput across batch sizes
+    /// Benchmark raw GPU eval_batch latency & throughput across batch sizes (supports .ltn2 and .ltv2)
     BenchGpu {
         #[arg(long)]
         weights: PathBuf,
+        #[arg(long)]
+        fp32: bool,
     },
 }
 
@@ -3457,9 +3692,10 @@ fn main() {
             ms,
             batch_leaves,
             leaf_exact,
+            fp32,
         } => {
             let max_b = (64 * batch_leaves.max(1)).clamp(64, 512);
-            let mut eval = GpuLineTableEval::new(&weights, 32, 192, 6, true, true, max_b, 1);
+            let mut eval = GpuLineTableEval::new(&weights, 32, 192, 6, true, !fp32, max_b, 1);
             let mut board = Board::initial();
             for pair in moves.trim().as_bytes().chunks_exact(2) {
                 if board.legal_moves() == 0 {
@@ -3500,8 +3736,8 @@ fn main() {
                 println!("  {} : val={:+6.2}  res={:?}  vis={}", format_coord(*sq), val, r, vis);
             }
         }
-        Cmd::BenchGpu { weights } => {
-            let mut eval = GpuLineTableEval::new(&weights, 32, 192, 6, true, true, 512, 1);
+        Cmd::BenchGpu { weights, fp32 } => {
+            let mut eval = GpuLineTableEval::new(&weights, 32, 192, 6, true, !fp32, 512, 1);
             let b0 = Board::initial();
             for &bs in &[1usize, 8, 16, 32, 48, 64, 96, 128, 256, 512] {
                 let boards: Vec<Board> = (0..bs).map(|_| b0).collect();

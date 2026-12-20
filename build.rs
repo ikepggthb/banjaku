@@ -2,8 +2,35 @@ use std::env;
 use std::path::PathBuf;
 use std::process::Command;
 
+fn compile_hip(
+    hipcc: &str,
+    rocm_path: &str,
+    hip_arch: &str,
+    src: &PathBuf,
+    lib: &PathBuf,
+) {
+    let status = Command::new(hipcc)
+        .args(["-O3", "-shared", "-fPIC"])
+        .arg(format!("--offload-arch={hip_arch}"))
+        .arg(format!("-I{rocm_path}/include"))
+        .arg(format!("-L{rocm_path}/lib"))
+        .arg(format!("-Wl,-rpath,{rocm_path}/lib"))
+        .arg(src)
+        .arg("-lrocblas")
+        .arg("-o")
+        .arg(lib)
+        .status()
+        .unwrap_or_else(|e| panic!("failed to invoke `{hipcc}`: {e}"));
+    assert!(
+        status.success(),
+        "`{hipcc}` failed with status {status} while compiling {}",
+        src.display()
+    );
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=linetable.hip");
+    println!("cargo:rerun-if-changed=linetable_v2.hip");
     println!("cargo:rerun-if-env-changed=HIP_ARCH");
     println!("cargo:rerun-if-env-changed=ROCM_PATH");
     println!("cargo:rerun-if-env-changed=HIPCC");
@@ -21,27 +48,23 @@ fn main() {
         }
     });
 
-    let src = manifest_dir.join("linetable.hip");
-    let lib = out_dir.join("liblinetable.so");
-    let status = Command::new(&hipcc)
-        .args(["-O3", "-shared", "-fPIC"])
-        .arg(format!("--offload-arch={hip_arch}"))
-        .arg(format!("-I{rocm_path}/include"))
-        .arg(format!("-L{rocm_path}/lib"))
-        .arg(format!("-Wl,-rpath,{rocm_path}/lib"))
-        .arg(&src)
-        .arg("-lrocblas")
-        .arg("-o")
-        .arg(&lib)
-        .status()
-        .unwrap_or_else(|e| panic!("failed to invoke `{hipcc}`: {e}"));
-    assert!(
-        status.success(),
-        "`{hipcc}` failed with status {status} while compiling {}",
-        src.display()
+    compile_hip(
+        &hipcc,
+        &rocm_path,
+        &hip_arch,
+        &manifest_dir.join("linetable.hip"),
+        &out_dir.join("liblinetable.so"),
+    );
+    compile_hip(
+        &hipcc,
+        &rocm_path,
+        &hip_arch,
+        &manifest_dir.join("linetable_v2.hip"),
+        &out_dir.join("liblinetable_v2.so"),
     );
 
     println!("cargo:rustc-link-lib=dylib=linetable");
+    println!("cargo:rustc-link-lib=dylib=linetable_v2");
     println!("cargo:rustc-link-lib=dylib=rocblas");
     println!("cargo:rustc-link-search=native={}", out_dir.display());
     println!("cargo:rustc-link-search=native={rocm_path}/lib");
