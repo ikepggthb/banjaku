@@ -1,0 +1,11 @@
+/target/
+/local/
+*.ltn2
+*.dpr2
+*.rd
+*.log
+*.tsv
+*.so
+*.o
+__pycache__/
+.DS_Store

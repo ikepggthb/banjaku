@@ -1,0 +1,50 @@
+use std::env;
+use std::path::PathBuf;
+use std::process::Command;
+
+fn main() {
+    println!("cargo:rerun-if-changed=linetable.hip");
+    println!("cargo:rerun-if-env-changed=HIP_ARCH");
+    println!("cargo:rerun-if-env-changed=ROCM_PATH");
+    println!("cargo:rerun-if-env-changed=HIPCC");
+
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let rocm_path = env::var("ROCM_PATH").unwrap_or_else(|_| "/opt/rocm".to_string());
+    let hip_arch = env::var("HIP_ARCH").unwrap_or_else(|_| "gfx1201".to_string());
+    let hipcc = env::var("HIPCC").unwrap_or_else(|_| {
+        let candidate = PathBuf::from(&rocm_path).join("bin").join("hipcc");
+        if candidate.exists() {
+            candidate.to_string_lossy().into_owned()
+        } else {
+            "hipcc".to_string()
+        }
+    });
+
+    let src = manifest_dir.join("linetable.hip");
+    let lib = out_dir.join("liblinetable.so");
+    let status = Command::new(&hipcc)
+        .args(["-O3", "-shared", "-fPIC"])
+        .arg(format!("--offload-arch={hip_arch}"))
+        .arg(format!("-I{rocm_path}/include"))
+        .arg(format!("-L{rocm_path}/lib"))
+        .arg(format!("-Wl,-rpath,{rocm_path}/lib"))
+        .arg(&src)
+        .arg("-lrocblas")
+        .arg("-o")
+        .arg(&lib)
+        .status()
+        .unwrap_or_else(|e| panic!("failed to invoke `{hipcc}`: {e}"));
+    assert!(
+        status.success(),
+        "`{hipcc}` failed with status {status} while compiling {}",
+        src.display()
+    );
+
+    println!("cargo:rustc-link-lib=dylib=linetable");
+    println!("cargo:rustc-link-lib=dylib=rocblas");
+    println!("cargo:rustc-link-search=native={}", out_dir.display());
+    println!("cargo:rustc-link-search=native={rocm_path}/lib");
+    println!("cargo:rustc-link-arg=-Wl,-rpath,{}", out_dir.display());
+    println!("cargo:rustc-link-arg=-Wl,-rpath,{rocm_path}/lib");
+}

@@ -1,0 +1,595 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1300" width="1680" height="1300" font-family="'IBM Plex Sans JP', 'BIZ UDPGothic', 'Hiragino Sans', 'Yu Gothic UI', 'Segoe UI', sans-serif">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#172033"/>
+    </linearGradient>
+    <linearGradient id="cardSlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#141d2e"/>
+    </linearGradient>
+    <linearGradient id="gradCyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#163b5c"/>
+      <stop offset="100%" stop-color="#0f2342"/>
+    </linearGradient>
+    <linearGradient id="gradTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#114b4a"/>
+      <stop offset="100%" stop-color="#0a2d30"/>
+    </linearGradient>
+    <linearGradient id="gradPurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3b2667"/>
+      <stop offset="100%" stop-color="#221347"/>
+    </linearGradient>
+    <linearGradient id="gradAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5c3511"/>
+      <stop offset="100%" stop-color="#331b08"/>
+    </linearGradient>
+    <linearGradient id="gradRose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5f1d3b"/>
+      <stop offset="100%" stop-color="#360e21"/>
+    </linearGradient>
+    <linearGradient id="gradIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#263169"/>
+      <stop offset="100%" stop-color="#171e45"/>
+    </linearGradient>
+
+    <!-- Arrow Markers -->
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2dd4bf"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c084fc"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arrRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+    </marker>
+    <marker id="arrWhite" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#cbd5e1"/>
+    </marker>
+
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1680" height="1300" fill="url(#bgGrad)" rx="16"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="24" y="18" width="1632" height="78" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+    <text x="46" y="51" fill="#f8fafc" font-size="24" font-weight="700">LineTableNet (C_emb=32, C=192, Blocks=6, Corners=ON) — モデル構造 完全図解</text>
+    <text x="46" y="78" fill="#94a3b8" font-size="13.5">非共有 38パターン表引き (55.63M) ＋ 3×3 Stem ＋ FiLM条件付き 5分岐空間ミキサー &amp; SwiGLU + SE 残差ブロック×6 (7.95M) ＋ 空間保持ヘッド</text>
+
+    <!-- Header Metric Badges -->
+    <g transform="translate(1110, 32)">
+      <rect x="0" y="0" width="124" height="48" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/>
+      <text x="62" y="18" text-anchor="middle" fill="#94a3b8" font-size="11">総パラメータ数</text>
+      <text x="62" y="38" text-anchor="middle" fill="#38bdf8" font-size="15.5" font-weight="700">63.58M</text>
+
+      <rect x="134" y="0" width="124" height="48" rx="8" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.3"/>
+      <text x="196" y="18" text-anchor="middle" fill="#94a3b8" font-size="11">全フェーズ MAE</text>
+      <text x="196" y="38" text-anchor="middle" fill="#2dd4bf" font-size="15.5" font-weight="700">2.928 石</text>
+
+      <rect x="268" y="0" width="128" height="48" rx="8" fill="#0f172a" stroke="#c084fc" stroke-width="1.3"/>
+      <text x="332" y="18" text-anchor="middle" fill="#94a3b8" font-size="11">推論 (B=16 / 256)</text>
+      <text x="332" y="38" text-anchor="middle" fill="#c084fc" font-size="14.5" font-weight="700">1.25 / 6.44 ms</text>
+
+      <rect x="406" y="0" width="126" height="48" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.3"/>
+      <text x="469" y="18" text-anchor="middle" fill="#94a3b8" font-size="11">重みファイル FP32</text>
+      <text x="469" y="38" text-anchor="middle" fill="#fbbf24" font-size="15" font-weight="700">242.5 MiB</text>
+    </g>
+  </g>
+
+  <!-- ==================== TOP SECTION TITLE ==================== -->
+  <text x="32" y="116" fill="#cbd5e1" font-size="13" font-weight="700" letter-spacing="0.5">■ 全体データフロー（入力ビットボード → 表引き＋Stem → 6層残差ブロック → 空間保持ヘッド → 予測石差）</text>
+
+  <!-- ==================== STAGE 1: INPUT & GPU FEATURE EXTRACTION ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="24" y="126" width="292" height="466" rx="12" fill="url(#cardSlate)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="24" y="126" width="292" height="34" rx="12" fill="#334155"/>
+    <text x="170" y="148" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">1. 盤面入力 &amp; GPU特徴抽出</text>
+
+    <!-- Mini 8x8 Board showing 38 patterns -->
+    <g transform="translate(42, 172)">
+      <rect x="0" y="0" width="144" height="144" rx="5" fill="#064e3b" stroke="#10b981" stroke-width="1.4"/>
+      <!-- Grid -->
+      <g stroke="#047857" stroke-width="0.9">
+        <line x1="18" y1="0" x2="18" y2="144"/><line x1="36" y1="0" x2="36" y2="144"/>
+        <line x1="54" y1="0" x2="54" y2="144"/><line x1="72" y1="0" x2="72" y2="144"/>
+        <line x1="90" y1="0" x2="90" y2="144"/><line x1="108" y1="0" x2="108" y2="144"/>
+        <line x1="126" y1="0" x2="126" y2="144"/>
+        <line x1="0" y1="18" x2="144" y2="18"/><line x1="0" y1="36" x2="144" y2="36"/>
+        <line x1="0" y1="54" x2="144" y2="54"/><line x1="0" y1="72" x2="144" y2="72"/>
+        <line x1="0" y1="90" x2="144" y2="90"/><line x1="0" y1="108" x2="144" y2="108"/>
+        <line x1="0" y1="126" x2="144" y2="126"/>
+      </g>
+      <!-- Highlight: Top-left 3x3 Corner (rose) -->
+      <rect x="1" y="1" width="53" height="53" fill="#fb7185" fill-opacity="0.28" stroke="#fb7185" stroke-width="1.3"/>
+      <!-- Highlight: Row 5 (cyan) -->
+      <rect x="1" y="91" width="142" height="16" fill="#38bdf8" fill-opacity="0.30" stroke="#38bdf8" stroke-width="1"/>
+      <!-- Highlight: Col 6 (teal) -->
+      <rect x="109" y="1" width="16" height="142" fill="#2dd4bf" fill-opacity="0.28" stroke="#2dd4bf" stroke-width="1"/>
+      <!-- Highlight: Main diagonal (amber) -->
+      <line x1="9" y1="9" x2="135" y2="135" stroke="#fbbf24" stroke-width="4" stroke-opacity="0.65" stroke-linecap="round"/>
+      <!-- Center Discs -->
+      <circle cx="63" cy="63" r="6" fill="#f8fafc"/>
+      <circle cx="81" cy="81" r="6" fill="#f8fafc"/>
+      <circle cx="81" cy="63" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>
+      <circle cx="63" cy="81" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>
+    </g>
+
+    <!-- Legend next to board -->
+    <g transform="translate(196, 178)">
+      <text x="0" y="12" fill="#f8fafc" font-size="11.5" font-weight="700">入力: u64×2</text>
+      <text x="0" y="29" fill="#94a3b8" font-size="10.5">player / opp</text>
+      <text x="0" y="45" fill="#94a3b8" font-size="10.5">(+ D4対称ID)</text>
+
+      <rect x="0" y="59" width="10" height="10" rx="2" fill="#38bdf8"/>
+      <text x="15" y="68" fill="#cbd5e1" font-size="10.5">横 8本 (長8)</text>
+
+      <rect x="0" y="78" width="10" height="10" rx="2" fill="#2dd4bf"/>
+      <text x="15" y="87" fill="#cbd5e1" font-size="10.5">縦 8本 (長8)</text>
+
+      <rect x="0" y="97" width="10" height="10" rx="2" fill="#fbbf24"/>
+      <text x="15" y="106" fill="#cbd5e1" font-size="10.5">対角 9+9本</text>
+
+      <rect x="0" y="116" width="10" height="10" rx="2" fill="#fb7185"/>
+      <text x="15" y="125" fill="#cbd5e1" font-size="10.5">4隅 3×3 (長9)</text>
+    </g>
+
+    <!-- Pattern extraction box -->
+    <rect x="38" y="328" width="264" height="114" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="170" y="348" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="700">38 独立パターン 3進エンコード</text>
+    <text x="48" y="368" fill="#e2e8f0" font-size="11">• 1盤面 = 64スレッド並列 (k_extract_features)</text>
+    <text x="48" y="386" fill="#e2e8f0" font-size="11">• 各マス 3値: 0=空, 1=相手, 2=自分</text>
+    <text x="48" y="404" fill="#cbd5e1" font-size="11">• 横8+縦8+主対角9+副対角9+4隅 = <tspan fill="#38bdf8" font-weight="700">38個</tspan></text>
+    <text x="48" y="422" fill="#fbbf24" font-size="11" font-weight="600">• 回転/反転で重み非共有（位置を直接認識）</text>
+    <text x="48" y="436" fill="#94a3b8" font-size="10">※ 対角は長さ4〜8のみ抽出（1〜3隅角は3×3が担当）</text>
+
+    <!-- Global raw features box -->
+    <rect x="38" y="454" width="264" height="126" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="170" y="474" text-anchor="middle" fill="#fbbf24" font-size="12.5" font-weight="700">グローバル特徴 (7スカラー + 空きマス)</text>
+    <text x="48" y="494" fill="#e2e8f0" font-size="11" font-family="monospace">g0..2: my_mob, opp_mob, diff (/20)</text>
+    <text x="48" y="511" fill="#e2e8f0" font-size="11" font-family="monospace">g3..5: my_d, opp_d, diff     (/64)</text>
+    <text x="48" y="528" fill="#e2e8f0" font-size="11" font-family="monospace">g6   : empties               (/64)</text>
+    <line x1="48" y1="538" x2="292" y2="538" stroke="#334155" stroke-width="1"/>
+    <text x="48" y="555" fill="#fde68a" font-size="11.5" font-weight="600">+ empty_emb[0..64] → 32次元</text>
+    <text x="48" y="571" fill="#94a3b8" font-size="10.5">65段階の学習埋め込み (2,080 params)</text>
+  </g>
+
+  <!-- ==================== STAGE 2: LAYER 1 TABLE + STEM + GLOBAL MLP ==================== -->
+  <!-- 2A: Table Lookup -->
+  <g filter="url(#shadow)">
+    <rect x="346" y="126" width="318" height="180" rx="12" fill="url(#gradCyan)" stroke="#38bdf8" stroke-width="1.6"/>
+    <text x="505" y="150" text-anchor="middle" fill="#7dd3fc" font-size="14.5" font-weight="700">2A. 第1層: 非共有パターン表引き</text>
+    <text x="505" y="168" text-anchor="middle" fill="#bae6fd" font-size="11">k_table_fwd — 55,624,320 params (全体の 87.5%)</text>
+
+    <rect x="360" y="179" width="290" height="114" rx="8" fill="#0f172a" fill-opacity="0.78" stroke="#0284c7" stroke-width="1"/>
+    <text x="371" y="198" fill="#e2e8f0" font-size="11.5">• テーブル形状: <tspan fill="#38bdf8" font-weight="700">[1,738,260 スロット, 32]</tspan></text>
+    <text x="371" y="216" fill="#cbd5e1" font-size="11">  各状態ごとに「所属する各マス別」の 32次元を保持</text>
+    <text x="371" y="234" fill="#cbd5e1" font-size="11">  横縦: 839,808 | 対角: 189,864 | 4隅: 708,588</text>
+    <text x="371" y="253" fill="#e2e8f0" font-size="11.5">• 各マス sq に重なる 3〜5 パターンの表値を加算:</text>
+    <text x="371" y="271" fill="#38bdf8" font-size="10.4" font-family="monospace">x0[sq,c] = Σ_{p∋sq} table[state_p,pos,c]</text>
+    <text x="371" y="287" fill="#7dd3fc" font-size="11" font-weight="700">出力: [B, 64, 32]  (行列積ゼロ・表引き加算のみ)</text>
+  </g>
+
+  <!-- 2B: 3x3 Stem -->
+  <g filter="url(#shadow)">
+    <rect x="346" y="322" width="318" height="130" rx="12" fill="url(#gradTeal)" stroke="#2dd4bf" stroke-width="1.6"/>
+    <text x="505" y="346" text-anchor="middle" fill="#5eead4" font-size="14.5" font-weight="700">2B. 3×3 Stem (局所空間融合 + 昇次元)</text>
+    <text x="505" y="364" text-anchor="middle" fill="#99f6e4" font-size="11">55,680 params (Conv 55,296 + LN 384)</text>
+
+    <rect x="360" y="374" width="290" height="66" rx="8" fill="#0f172a" fill-opacity="0.78" stroke="#14b8a6" stroke-width="1"/>
+    <text x="371" y="393" fill="#e2e8f0" font-size="11.5">• <tspan font-family="monospace" fill="#2dd4bf">im2col 3×3</tspan>: [B, 64, 32] → [B, 64, 288]</text>
+    <text x="371" y="411" fill="#e2e8f0" font-size="11.5">• <tspan font-family="monospace" fill="#2dd4bf">Conv GEMM</tspan> (288→192) → <tspan fill="#5eead4" font-weight="700">LayerNorm + SiLU</tspan></text>
+    <text x="371" y="430" fill="#5eead4" font-size="11.5" font-weight="700">出力 x_in[0]: [B, 64, 192]  (幅 C = 192)</text>
+  </g>
+
+  <!-- 2C: Global MLP -->
+  <g filter="url(#shadow)">
+    <rect x="346" y="468" width="318" height="124" rx="12" fill="url(#gradAmber)" stroke="#fbbf24" stroke-width="1.6"/>
+    <text x="505" y="492" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="700">2C. Global 条件エンコーダ (MLP)</text>
+    <text x="505" y="510" text-anchor="middle" fill="#fcd34d" font-size="11">21,632 params — 局面の進行度・手数差を符号化</text>
+
+    <rect x="360" y="520" width="290" height="60" rx="8" fill="#0f172a" fill-opacity="0.78" stroke="#d97706" stroke-width="1"/>
+    <text x="371" y="538" fill="#e2e8f0" font-size="11.2">• [B, 39] → <tspan fill="#fbbf24">Linear(39→128) + SiLU</tspan></text>
+    <text x="371" y="555" fill="#e2e8f0" font-size="11.2">• [B,128] → <tspan fill="#fbbf24">Linear(128→128) + SiLU</tspan></text>
+    <text x="371" y="572" fill="#fde68a" font-size="11.5" font-weight="700">出力 g_emb: [B, 128] → 全6層FiLM &amp; Headへ</text>
+  </g>
+
+  <!-- ==================== STAGE 3: BACKBONE (6x LineConvBlock) ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="698" y="126" width="290" height="466" rx="12" fill="url(#gradPurple)" stroke="#c084fc" stroke-width="1.8"/>
+    <text x="843" y="152" text-anchor="middle" fill="#e9d5ff" font-size="15" font-weight="700">3. Backbone: 6層残差ブロック</text>
+    <text x="843" y="171" text-anchor="middle" fill="#d8b4fe" font-size="11.5">LineConvBlock × 6  (7,208,352 params)</text>
+
+    <!-- Stacked blocks visual -->
+    <g transform="translate(716, 186)">
+      <rect x="0" y="0" width="254" height="42" rx="7" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2"/>
+      <text x="127" y="18" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">Block 0  [B, 64, 192]</text>
+      <text x="127" y="34" text-anchor="middle" fill="#c4b5fd" font-size="9.6">FiLM1→5分岐空間+LS1 | FiLM2→SwiGLU+SE+LS2</text>
+
+      <rect x="0" y="50" width="254" height="42" rx="7" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2"/>
+      <text x="127" y="68" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">Block 1  [B, 64, 192]</text>
+      <text x="127" y="84" text-anchor="middle" fill="#c4b5fd" font-size="9.6">FiLM1→5分岐空間+LS1 | FiLM2→SwiGLU+SE+LS2</text>
+
+      <rect x="0" y="100" width="254" height="42" rx="7" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2"/>
+      <text x="127" y="118" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">Block 2  [B, 64, 192]</text>
+      <text x="127" y="134" text-anchor="middle" fill="#c4b5fd" font-size="9.6">FiLM1→5分岐空間+LS1 | FiLM2→SwiGLU+SE+LS2</text>
+
+      <rect x="0" y="150" width="254" height="42" rx="7" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2"/>
+      <text x="127" y="168" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">Block 3  [B, 64, 192]</text>
+      <text x="127" y="184" text-anchor="middle" fill="#c4b5fd" font-size="9.6">FiLM1→5分岐空間+LS1 | FiLM2→SwiGLU+SE+LS2</text>
+
+      <rect x="0" y="200" width="254" height="42" rx="7" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2"/>
+      <text x="127" y="218" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">Block 4  [B, 64, 192]</text>
+      <text x="127" y="234" text-anchor="middle" fill="#c4b5fd" font-size="9.6">FiLM1→5分岐空間+LS1 | FiLM2→SwiGLU+SE+LS2</text>
+
+      <rect x="0" y="250" width="254" height="42" rx="7" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2"/>
+      <text x="127" y="268" text-anchor="middle" fill="#f3e8ff" font-size="12" font-weight="700">Block 5  [B, 64, 192]</text>
+      <text x="127" y="284" text-anchor="middle" fill="#c4b5fd" font-size="9.6">FiLM1→5分岐空間+LS1 | FiLM2→SwiGLU+SE+LS2</text>
+    </g>
+
+    <!-- Bottom summary box inside Stage 3 -->
+    <rect x="716" y="490" width="254" height="88" rx="8" fill="#0f172a" fill-opacity="0.82" stroke="#c084fc" stroke-width="1.2"/>
+    <text x="843" y="510" text-anchor="middle" fill="#e9d5ff" font-size="12" font-weight="700">1ブロック = 1,201,392 params</text>
+    <text x="843" y="528" text-anchor="middle" fill="#cbd5e1" font-size="11">Sub1 (空間5分岐): 910,464</text>
+    <text x="843" y="545" text-anchor="middle" fill="#cbd5e1" font-size="11">Sub2 (SwiGLU+SE): 290,928</text>
+    <rect x="738" y="553" width="210" height="19" rx="9" fill="#581c87" stroke="#e879f9" stroke-width="1"/>
+    <text x="843" y="566.5" text-anchor="middle" fill="#fae8ff" font-size="10.5" font-weight="700">▼ 下パネルに 1ブロック内部を完全展開 ▼</text>
+  </g>
+
+  <!-- ==================== STAGE 4: SPATIAL-PRESERVING HEAD CONCAT ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="1022" y="126" width="310" height="466" rx="12" fill="url(#gradIndigo)" stroke="#818cf8" stroke-width="1.6"/>
+    <text x="1177" y="152" text-anchor="middle" fill="#c7d2fe" font-size="14.5" font-weight="700">4. 空間保持プーリング &amp; 結合</text>
+    <text x="1177" y="171" text-anchor="middle" fill="#a5b4fc" font-size="11">x_final [B, 64, 192] → head_in [B, 2,560]</text>
+
+    <!-- Final LN -->
+    <rect x="1040" y="184" width="274" height="38" rx="7" fill="#0f172a" stroke="#818cf8" stroke-width="1.2"/>
+    <text x="1177" y="207" text-anchor="middle" fill="#e0e7ff" font-size="12" font-weight="700">LayerNorm(192) → h_f [B, 64, 192]</text>
+
+    <!-- 4 branches inside Stage 4 -->
+    <!-- Branch A: Position Map -->
+    <rect x="1040" y="236" width="274" height="82" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2"/>
+    <text x="1052" y="255" fill="#38bdf8" font-size="12" font-weight="700">① 位置保持マップ (2,048 dim)</text>
+    <text x="1052" y="273" fill="#e2e8f0" font-size="11">• Linear(192 → 32) + SiLU を64マス独立適用</text>
+    <text x="1052" y="290" fill="#cbd5e1" font-size="11">• Flatten: 64マス × 32ch = <tspan fill="#38bdf8" font-weight="700">2,048</tspan></text>
+    <text x="1052" y="307" fill="#94a3b8" font-size="10.5">※ 隅・辺・中央の空間配置を最後まで失わない</text>
+
+    <!-- Branch B: AvgPool -->
+    <rect x="1040" y="328" width="274" height="46" rx="8" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.2"/>
+    <text x="1052" y="347" fill="#2dd4bf" font-size="12" font-weight="700">② 盤面平均 AvgPool64 (192 dim)</text>
+    <text x="1052" y="365" fill="#cbd5e1" font-size="11">• 64マス全体の平均活性: mean_sq(h_f)</text>
+
+    <!-- Branch C: MaxPool -->
+    <rect x="1040" y="384" width="274" height="46" rx="8" fill="#0f172a" stroke="#c084fc" stroke-width="1.2"/>
+    <text x="1052" y="403" fill="#c084fc" font-size="12" font-weight="700">③ 盤面最大 MaxPool64 (192 dim)</text>
+    <text x="1052" y="421" fill="#cbd5e1" font-size="11">• 最も強い局所特徴を拾う: max_sq(h_f)</text>
+
+    <!-- Branch D: Global Skip -->
+    <rect x="1040" y="440" width="274" height="46" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="1052" y="459" fill="#fbbf24" font-size="12" font-weight="700">④ Global 埋め込み直結 (128 dim)</text>
+    <text x="1052" y="477" fill="#cbd5e1" font-size="11">• Stage 2C の g_emb [B, 128] を直接結合</text>
+
+    <!-- Concat Output -->
+    <rect x="1040" y="500" width="274" height="78" rx="8" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5"/>
+    <text x="1177" y="521" text-anchor="middle" fill="#e0e7ff" font-size="12.5" font-weight="700">Concat (k_head_concat_fwd)</text>
+    <text x="1177" y="542" text-anchor="middle" fill="#a5b4fc" font-size="11.5" font-family="monospace">2048 + 192 + 192 + 128</text>
+    <text x="1177" y="564" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">head_in: [B, 2,560]</text>
+  </g>
+
+  <!-- ==================== STAGE 5: OUTPUT VALUE HEAD & TRAINING ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="1366" y="126" width="290" height="466" rx="12" fill="url(#gradRose)" stroke="#fb7185" stroke-width="1.6"/>
+    <text x="1511" y="152" text-anchor="middle" fill="#fecdd3" font-size="14.5" font-weight="700">5. 評価値出力ヘッド (MLP)</text>
+    <text x="1511" y="171" text-anchor="middle" fill="#fda4af" font-size="11">Head 合計 667,553 params</text>
+
+    <!-- LN 2560 -->
+    <rect x="1384" y="186" width="254" height="40" rx="7" fill="#0f172a" stroke="#fb7185" stroke-width="1.2"/>
+    <text x="1511" y="204" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">LayerNorm (2,560)</text>
+    <text x="1511" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">5,120 params</text>
+
+    <line x1="1511" y1="226" x2="1511" y2="244" stroke="#fb7185" stroke-width="2" marker-end="url(#arrRose)"/>
+
+    <!-- Linear 2560 -> 256 -->
+    <rect x="1384" y="248" width="254" height="48" rx="7" fill="#0f172a" stroke="#fb7185" stroke-width="1.2"/>
+    <text x="1511" y="268" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">Linear (2,560 → 256) + SiLU</text>
+    <text x="1511" y="286" text-anchor="middle" fill="#fda4af" font-size="10.5">655,616 params (BF16 / Fused)</text>
+
+    <line x1="1511" y1="296" x2="1511" y2="314" stroke="#fb7185" stroke-width="2" marker-end="url(#arrRose)"/>
+
+    <!-- Linear 256 -> 1 -->
+    <rect x="1384" y="318" width="254" height="44" rx="7" fill="#0f172a" stroke="#fb7185" stroke-width="1.2"/>
+    <text x="1511" y="337" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">Linear (256 → 1)</text>
+    <text x="1511" y="354" text-anchor="middle" fill="#94a3b8" font-size="10.5">257 params (FP32 融合カーネル)</text>
+
+    <line x1="1511" y1="362" x2="1511" y2="380" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrAmber)"/>
+
+    <!-- Final Score Output -->
+    <rect x="1384" y="384" width="254" height="62" rx="10" fill="#422006" stroke="#fbbf24" stroke-width="2"/>
+    <text x="1511" y="408" text-anchor="middle" fill="#fef08a" font-size="14" font-weight="700">予測石差スコア pred [B]</text>
+    <text x="1511" y="430" text-anchor="middle" fill="#fde68a" font-size="11.5">手番視点の最終石差 (−64 〜 +64)</text>
+
+    <!-- Training & Inference Runtime Details -->
+    <rect x="1384" y="460" width="254" height="118" rx="8" fill="#0f172a" fill-opacity="0.82" stroke="#475569" stroke-width="1.1"/>
+    <text x="1511" y="479" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">学習 &amp; 推論ランタイム仕様</text>
+    <text x="1394" y="498" fill="#cbd5e1" font-size="10.8">• 損失: <tspan fill="#fb7185" font-weight="600">Huber Loss</tspan> (外れ値耐性)</text>
+    <text x="1394" y="515" fill="#cbd5e1" font-size="10.8">• 最適化: Sparse表 / Dense分離 AdamW</text>
+    <text x="1394" y="532" fill="#cbd5e1" font-size="10.8">• 拡張: 学習時ランダム D4 (8対称)</text>
+    <text x="1394" y="549" fill="#cbd5e1" font-size="10.8">• 推論: <tspan fill="#38bdf8" font-weight="600">BF16 WMMA + HIP Graph</tspan></text>
+    <text x="1394" y="566" fill="#94a3b8" font-size="10.2">  6バケット (B=16..512) ゼロ起動負荷</text>
+  </g>
+
+  <!-- ==================== CONNECTORS BETWEEN TOP STAGES ==================== -->
+  <!-- Stage 1 -> Stage 2A -->
+  <path d="M 316 245 L 342 245" fill="none" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrCyan)"/>
+  <!-- Stage 2A -> Stage 2B -->
+  <path d="M 505 306 L 505 318" fill="none" stroke="#2dd4bf" stroke-width="2.4" marker-end="url(#arrTeal)"/>
+  <!-- Stage 1 -> Stage 2C (Global) -->
+  <path d="M 316 530 L 342 530" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrAmber)"/>
+  <!-- Stage 2B -> Stage 3 -->
+  <path d="M 664 388 L 694 388" fill="none" stroke="#c084fc" stroke-width="2.4" marker-end="url(#arrPurple)"/>
+  <!-- Stage 2C (g_emb) -> Stage 3 FiLM & Stage 4 Head -->
+  <path d="M 664 530 L 680 530 L 680 555 L 694 555" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrAmber)"/>
+  <path d="M 680 555 L 680 612 L 1004 612 L 1004 463 L 1036 463" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrAmber)"/>
+  <rect x="706" y="601" width="276" height="21" rx="10" fill="#1e1b0f" stroke="#fbbf24" stroke-width="1"/>
+  <text x="844" y="615" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="600">g_emb [B, 128] (全ブロックFiLM &amp; Headへ共有)</text>
+
+  <!-- Stage 3 -> Stage 4 -->
+  <path d="M 988 330 L 1018 330" fill="none" stroke="#818cf8" stroke-width="2.4" marker-end="url(#arrPurple)"/>
+  <!-- Stage 4 -> Stage 5 -->
+  <path d="M 1332 330 L 1362 330" fill="none" stroke="#fb7185" stroke-width="2.4" marker-end="url(#arrRose)"/>
+
+
+  <!-- ==================== LOWER SECTION: DETAILED BLOCK & PARAMETER BREAKDOWN ==================== -->
+  <text x="32" y="646" fill="#cbd5e1" font-size="13" font-weight="700" letter-spacing="0.5">■ LineConvBlock（1ブロック内部の完全構造 × 6層）＆ パラメータ内訳・設計の核心</text>
+
+  <!-- ==================== LOWER LEFT: LineConvBlock DETAIL ==================== -->
+  <g transform="translate(0, 18)" filter="url(#shadow)">
+    <rect x="24" y="640" width="1148" height="618" rx="14" fill="url(#cardSlate)" stroke="#a855f7" stroke-width="1.8"/>
+    <rect x="24" y="640" width="1148" height="36" rx="14" fill="#3b1d6e"/>
+    <text x="44" y="663" fill="#f3e8ff" font-size="15" font-weight="700">LineConvBlock 詳細構造（入力 x_in [B, 64, 192] → 出力 x_out [B, 64, 192] / 1ブロック 1,201,392 params）</text>
+    <text x="1152" y="663" text-anchor="end" fill="#d8b4fe" font-size="12">Pre-LN + FiLM + LayerScale 残差構造</text>
+
+    <!-- ===== SUB-BLOCK 1: SPATIAL MIXER (LEFT HALF) ===== -->
+    <rect x="40" y="690" width="566" height="550" rx="12" fill="#0f172a" fill-opacity="0.72" stroke="#38bdf8" stroke-width="1.4"/>
+    <rect x="40" y="690" width="566" height="30" rx="12" fill="#0c4a6e"/>
+    <text x="323" y="710" text-anchor="middle" fill="#e0f2fe" font-size="13.5" font-weight="700">Sub-block 1: 5分岐 空間ミキサー (Spatial Mixer / 910,464 params)</text>
+
+    <!-- Residual skip rail (left side of Sub-block 1) -->
+    <path d="M 88 741 L 64 741 L 64 1198 L 154 1198" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrWhite)"/>
+    <text x="53" y="968" fill="#94a3b8" font-size="10.5" font-weight="600" transform="rotate(-90 53 968)" text-anchor="middle">残差スキップ経路 (x_in)</text>
+
+    <!-- Input badge -->
+    <rect x="88" y="728" width="222" height="26" rx="6" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+    <text x="199" y="745" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">入力 x_in [B, 64, 192]</text>
+
+    <!-- FiLM1 input badge -->
+    <rect x="348" y="728" width="244" height="52" rx="7" fill="#451a03" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="470" y="746" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">FiLM1: g_emb[128] → γ₁, β₁ [192×2]</text>
+    <text x="470" y="764" text-anchor="middle" fill="#fcd34d" font-size="10.5">Linear(128→384)  (49,536 params)</text>
+
+    <!-- LN1 + FiLM1 -->
+    <line x1="199" y1="754" x2="199" y2="770" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+    <path d="M 348 764 L 328 764 L 328 792 L 314 792" fill="none" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrAmber)"/>
+
+    <rect x="88" y="774" width="222" height="44" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/>
+    <text x="199" y="793" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">LayerNorm + FiLM1</text>
+    <text x="199" y="810" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-family="monospace">h₁ = LN(x_in)·(1 + γ₁) + β₁</text>
+
+    <line x1="199" y1="818" x2="199" y2="836" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+
+    <!-- 5-Branch Spatial Kernel Box -->
+    <rect x="82" y="840" width="510" height="232" rx="10" fill="#0b1528" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="337" y="861" text-anchor="middle" fill="#38bdf8" font-size="12.8" font-weight="700">Fused 5分岐 空間ミキサー (k_spatial5_fwd / 675,840 params)</text>
+    <text x="337" y="878" text-anchor="middle" fill="#94a3b8" font-size="10.4">全分岐がチャネル独立 (depthwise)・位置別非共有重み → 1層で端から端まで直接相互作用</text>
+
+    <!-- Branch 0: Row -->
+    <rect x="94" y="888" width="238" height="52" rx="7" fill="#163b5c" stroke="#38bdf8" stroke-width="1.1"/>
+    <text x="104" y="906" fill="#7dd3fc" font-size="11.3" font-weight="700">分岐0: 横ライン全結合 (Row)</text>
+    <text x="104" y="922" fill="#e2e8f0" font-size="10.2">8行それぞれ独立の 8×8 行列混合</text>
+    <text x="104" y="935" fill="#93c5fd" font-size="9.8" font-family="monospace">W_row[8, 64, 192] = 98,304</text>
+
+    <!-- Branch 1: Col -->
+    <rect x="342" y="888" width="238" height="52" rx="7" fill="#114b4a" stroke="#2dd4bf" stroke-width="1.1"/>
+    <text x="352" y="906" fill="#5eead4" font-size="11.3" font-weight="700">分岐1: 縦ライン全結合 (Col)</text>
+    <text x="352" y="922" fill="#e2e8f0" font-size="10.2">8列それぞれ独立の 8×8 行列混合</text>
+    <text x="352" y="935" fill="#99f6e4" font-size="9.8" font-family="monospace">W_col[8, 64, 192] = 98,304</text>
+
+    <!-- Branch 2: Main Diag -->
+    <rect x="94" y="948" width="238" height="52" rx="7" fill="#45270b" stroke="#fbbf24" stroke-width="1.1"/>
+    <text x="104" y="966" fill="#fde68a" font-size="11.3" font-weight="700">分岐2: 主対角ライン (Main Diag)</text>
+    <text x="104" y="982" fill="#e2e8f0" font-size="10.2">全15本 (長1〜8) で64マスを1対1被覆</text>
+    <text x="104" y="995" fill="#fcd34d" font-size="9.8" font-family="monospace">W_diag[15, 64, 192] = 184,320</text>
+
+    <!-- Branch 3: Anti Diag -->
+    <rect x="342" y="948" width="238" height="52" rx="7" fill="#45270b" stroke="#fb923c" stroke-width="1.1"/>
+    <text x="352" y="966" fill="#fed7aa" font-size="11.3" font-weight="700">分岐3: 副対角ライン (Anti Diag)</text>
+    <text x="352" y="982" fill="#e2e8f0" font-size="10.2">全15本 (長1〜8) で64マスを1対1被覆</text>
+    <text x="352" y="995" fill="#fdba74" font-size="9.8" font-family="monospace">W_anti[15, 64, 192] = 184,320</text>
+
+    <!-- Branch 4: Per-square 3x3 -->
+    <rect x="94" y="1008" width="486" height="52" rx="7" fill="#4c1d3d" stroke="#fb7185" stroke-width="1.1"/>
+    <text x="104" y="1025" fill="#fecdd3" font-size="11.3" font-weight="700">分岐4: マス位置別 3×3 局所フィルタ (Per-square Depthwise 3×3)</text>
+    <text x="104" y="1041" fill="#e2e8f0" font-size="10.2">64マスすべてに別々の 3×3 カーネルを割当（隅・X打ち・辺・中央で異なる近傍処理）</text>
+    <text x="104" y="1054" fill="#fda4af" font-size="9.5" font-family="monospace">W_3x3[64,9,192]=110,592 → 5分岐チャネル結合: sp_cat [B, 64, 960] (= 5×192)</text>
+
+    <line x1="337" y1="1072" x2="337" y2="1094" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+
+    <!-- 1x1 Merge GEMM -->
+    <rect x="112" y="1098" width="450" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/>
+    <text x="337" y="1117" text-anchor="middle" fill="#7dd3fc" font-size="12" font-weight="700">1×1 チャネル統合 GEMM: Linear (960 → 192) + bias</text>
+    <text x="337" y="1135" text-anchor="middle" fill="#cbd5e1" font-size="10.8">184,512 params (BF16 WMMA) → 5方向の情報を192chへ統合</text>
+
+    <line x1="337" y1="1144" x2="337" y2="1166" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrCyan)"/>
+
+    <!-- LayerScale1 Residual Add -->
+    <rect x="158" y="1170" width="374" height="54" rx="9" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+    <text x="345" y="1191" text-anchor="middle" fill="#f0f9ff" font-size="12.5" font-weight="700">LayerScale 残差加算 (ls₁ 初期値=0.1, 192ch)</text>
+    <text x="345" y="1212" text-anchor="middle" fill="#bae6fd" font-size="11.3" font-family="monospace">x₁ = x_in + ls₁ ⊙ (sp_out + b)  → [B, 64, 192]</text>
+
+
+    <!-- Arrow from Sub-block 1 (x1) to Sub-block 2 -->
+    <path d="M 532 1197 L 620 1197 L 620 741 L 680 741" fill="none" stroke="#c084fc" stroke-width="2.5" marker-end="url(#arrPurple)"/>
+
+
+    <!-- ===== SUB-BLOCK 2: SwiGLU MLP + SE (RIGHT HALF) ===== -->
+    <rect x="636" y="690" width="520" height="550" rx="12" fill="#0f172a" fill-opacity="0.72" stroke="#c084fc" stroke-width="1.4"/>
+    <rect x="636" y="690" width="520" height="30" rx="12" fill="#4c1d95"/>
+    <text x="896" y="710" text-anchor="middle" fill="#f3e8ff" font-size="13.5" font-weight="700">Sub-block 2: SwiGLU + SE (Channel Mixer / 290,928 params)</text>
+
+    <!-- Residual skip rail (left side of Sub-block 2, clean spacing!) -->
+    <path d="M 684 741 L 664 741 L 664 1198 L 716 1198" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrWhite)"/>
+    <text x="652" y="968" fill="#94a3b8" font-size="10.5" font-weight="600" transform="rotate(-90 652 968)" text-anchor="middle">残差スキップ経路 (x₁)</text>
+
+    <!-- Input badge x1 -->
+    <rect x="684" y="728" width="194" height="26" rx="6" fill="#1e293b" stroke="#c084fc" stroke-width="1"/>
+    <text x="781" y="745" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">入力 x₁ [B, 64, 192]</text>
+
+    <!-- FiLM2 badge -->
+    <rect x="898" y="728" width="246" height="52" rx="7" fill="#451a03" stroke="#fbbf24" stroke-width="1.2"/>
+    <text x="1021" y="746" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">FiLM2: g_emb[128] → γ₂, β₂ [192×2]</text>
+    <text x="1021" y="764" text-anchor="middle" fill="#fcd34d" font-size="10.5">Linear(128→384)  (49,536 params)</text>
+
+    <line x1="781" y1="754" x2="781" y2="770" stroke="#c084fc" stroke-width="2" marker-end="url(#arrPurple)"/>
+    <path d="M 898 764 L 888 764 L 888 792 L 882 792" fill="none" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arrAmber)"/>
+
+    <!-- LN2 + FiLM2 -->
+    <rect x="684" y="774" width="194" height="44" rx="8" fill="#1e293b" stroke="#c084fc" stroke-width="1.3"/>
+    <text x="781" y="793" text-anchor="middle" fill="#d8b4fe" font-size="12" font-weight="700">LayerNorm + FiLM2</text>
+    <text x="781" y="810" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-family="monospace">h₂ = LN(x₁)·(1+γ₂)+β₂</text>
+
+    <line x1="781" y1="818" x2="781" y2="836" stroke="#c084fc" stroke-width="2" marker-end="url(#arrPurple)"/>
+
+    <!-- SwiGLU Block -->
+    <rect x="684" y="840" width="460" height="156" rx="10" fill="#17102e" stroke="#a855f7" stroke-width="1.4"/>
+    <text x="914" y="861" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="700">SwiGLU フィードフォワード (H = 2C = 384 / 222,144 params)</text>
+
+    <rect x="700" y="872" width="428" height="34" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="1"/>
+    <text x="914" y="893" text-anchor="middle" fill="#f3e8ff" font-size="11.3">拡張 GEMM: Linear(192 → 768) → 2分割 <tspan fill="#c084fc" font-family="monospace">u[384], v[384]</tspan> (148,224)</text>
+
+    <rect x="700" y="914" width="428" height="30" rx="6" fill="#2e1065" stroke="#c084fc" stroke-width="1"/>
+    <text x="914" y="933" text-anchor="middle" fill="#fde68a" font-size="11.3" font-family="monospace" font-weight="700">act = SiLU(u + b_u) ⊙ (v + b_v)  → [B, 64, 384]</text>
+
+    <rect x="700" y="952" width="428" height="34" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="1"/>
+    <text x="914" y="973" text-anchor="middle" fill="#f3e8ff" font-size="11.3">圧縮 GEMM: Linear(384 → 192) + b → <tspan fill="#c084fc" font-family="monospace">mlp [B, 64, 192]</tspan> (73,920)</text>
+
+    <line x1="914" y1="996" x2="914" y2="1014" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrTeal)"/>
+
+    <!-- Squeeze-and-Excitation (SE) Block -->
+    <rect x="684" y="1018" width="460" height="122" rx="10" fill="#092427" stroke="#2dd4bf" stroke-width="1.4"/>
+    <text x="914" y="1039" text-anchor="middle" fill="#5eead4" font-size="12.8" font-weight="700">Squeeze-and-Excitation (SE) チャネルゲート (18,672 params)</text>
+
+    <rect x="700" y="1050" width="132" height="44" rx="6" fill="#0f172a" stroke="#14b8a6" stroke-width="1"/>
+    <text x="766" y="1069" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">Mean64 (盤面平均)</text>
+    <text x="766" y="1085" text-anchor="middle" fill="#5eead4" font-size="10.5">[B, 192]</text>
+
+    <line x1="832" y1="1072" x2="850" y2="1072" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#arrTeal)"/>
+
+    <rect x="854" y="1050" width="132" height="44" rx="6" fill="#0f172a" stroke="#14b8a6" stroke-width="1"/>
+    <text x="920" y="1069" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">192 → 48 + SiLU</text>
+    <text x="920" y="1085" text-anchor="middle" fill="#99f6e4" font-size="10.5">se_dim = C/4</text>
+
+    <line x1="986" y1="1072" x2="1004" y2="1072" stroke="#2dd4bf" stroke-width="1.8" marker-end="url(#arrTeal)"/>
+
+    <rect x="1008" y="1050" width="120" height="44" rx="6" fill="#0f172a" stroke="#14b8a6" stroke-width="1"/>
+    <text x="1068" y="1069" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">48 → 192</text>
+    <text x="1068" y="1085" text-anchor="middle" fill="#fde68a" font-size="10.5">Sigmoid → sig</text>
+
+    <text x="914" y="1124" text-anchor="middle" fill="#99f6e4" font-size="10.8">局面ごとに「今重要なチャネル」を 0〜1 の重み sig[B, 192] で動的に強調・抑制</text>
+
+    <line x1="914" y1="1140" x2="914" y2="1164" stroke="#c084fc" stroke-width="2" marker-end="url(#arrPurple)"/>
+
+    <!-- Fused SE + LayerScale2 Residual Add -->
+    <rect x="720" y="1168" width="420" height="56" rx="9" fill="#4c1d95" stroke="#c084fc" stroke-width="1.6"/>
+    <text x="930" y="1189" text-anchor="middle" fill="#faf5ff" font-size="12.3" font-weight="700">融合 SE + LayerScale 残差加算 (k_se_ls_add_fwd)</text>
+    <text x="930" y="1211" text-anchor="middle" fill="#e9d5ff" font-size="11.1" font-family="monospace">x_out = x₁ + (ls₂ ⊙ sig) ⊙ (mlp + b) → 次ブロックへ</text>
+  </g>
+
+
+  <!-- ==================== LOWER RIGHT: PARAM BREAKDOWN & DESIGN CORE ==================== -->
+  <g transform="translate(0, 18)" filter="url(#shadow)">
+    <rect x="1194" y="640" width="462" height="618" rx="14" fill="url(#cardSlate)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="1194" y="640" width="462" height="36" rx="14" fill="#334155"/>
+    <text x="1425" y="663" text-anchor="middle" fill="#f8fafc" font-size="14.5" font-weight="700">パラメータ内訳 &amp; 設計上の 4 つの核心</text>
+
+    <!-- Parameter Breakdown Table & Horizontal Bars -->
+    <rect x="1212" y="690" width="426" height="264" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+    <text x="1226" y="712" fill="#f8fafc" font-size="13" font-weight="700">パラメータ構成 (合計 63,579,617 / FP32 242.5 MiB)</text>
+
+    <!-- Bar 1: Row+Col Table -->
+    <text x="1226" y="736" fill="#7dd3fc" font-size="11.5" font-weight="600">表引き: 横8＋縦8ライン (16本)</text>
+    <text x="1624" y="736" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-family="monospace">26.87M (42.3%)</text>
+    <rect x="1226" y="742" width="398" height="10" rx="5" fill="#1e293b"/>
+    <rect x="1226" y="742" width="168" height="10" rx="5" fill="#38bdf8"/>
+
+    <!-- Bar 2: Corners 3x3 Table -->
+    <text x="1226" y="772" fill="#fda4af" font-size="11.5" font-weight="600">表引き: 4隅 3×3 パターン (4個)</text>
+    <text x="1624" y="772" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-family="monospace">22.67M (35.7%)</text>
+    <rect x="1226" y="778" width="398" height="10" rx="5" fill="#1e293b"/>
+    <rect x="1226" y="778" width="142" height="10" rx="5" fill="#fb7185"/>
+
+    <!-- Bar 3: Backbone 6 Blocks -->
+    <text x="1226" y="808" fill="#d8b4fe" font-size="11.5" font-weight="600">Backbone: LineConvBlock × 6層</text>
+    <text x="1624" y="808" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-family="monospace"> 7.21M (11.3%)</text>
+    <rect x="1226" y="814" width="398" height="10" rx="5" fill="#1e293b"/>
+    <rect x="1226" y="814" width="45" height="10" rx="5" fill="#c084fc"/>
+
+    <!-- Bar 4: Diagonal Table -->
+    <text x="1226" y="844" fill="#fde68a" font-size="11.5" font-weight="600">表引き: 主対角9＋副対角9 (18本)</text>
+    <text x="1624" y="844" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-family="monospace"> 6.08M ( 9.6%)</text>
+    <rect x="1226" y="850" width="398" height="10" rx="5" fill="#1e293b"/>
+    <rect x="1226" y="850" width="38" height="10" rx="5" fill="#fbbf24"/>
+
+    <!-- Bar 5: Head -->
+    <text x="1226" y="880" fill="#a5b4fc" font-size="11.5" font-weight="600">出力 Head (位置圧縮 + 2560→256→1)</text>
+    <text x="1624" y="880" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-family="monospace"> 0.67M ( 1.0%)</text>
+    <rect x="1226" y="886" width="398" height="10" rx="5" fill="#1e293b"/>
+    <rect x="1226" y="886" width="8" height="10" rx="5" fill="#818cf8"/>
+
+    <!-- Bar 6: Stem + Global + EmptyEmb -->
+    <text x="1226" y="916" fill="#5eead4" font-size="11.5" font-weight="600">Stem (55.7k) + Global (21.6k) + Empty (2.1k)</text>
+    <text x="1624" y="916" text-anchor="end" fill="#e2e8f0" font-size="11.5" font-family="monospace"> 0.08M ( 0.1%)</text>
+    <rect x="1226" y="922" width="398" height="10" rx="5" fill="#1e293b"/>
+    <rect x="1226" y="922" width="4" height="10" rx="5" fill="#2dd4bf"/>
+
+    <text x="1226" y="946" fill="#94a3b8" font-size="10.5">※ 計算コストはほぼ Dense 7.95M に集中（55.63Mの表引きは参照のみで超高速）</text>
+
+    <!-- 4 Key Design Principles -->
+    <rect x="1212" y="966" width="426" height="276" rx="10" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+    <text x="1226" y="988" fill="#f8fafc" font-size="13" font-weight="700">なぜ強いのか？（アーキテクチャの 4 核心）</text>
+
+    <!-- Point 1 -->
+    <rect x="1224" y="998" width="402" height="54" rx="7" fill="#172554" stroke="#38bdf8" stroke-width="1"/>
+    <text x="1234" y="1016" fill="#7dd3fc" font-size="11.5" font-weight="700">1. 表引き × 深層混合（大容量をほぼ計算コスト 0 で獲得）</text>
+    <text x="1234" y="1032" fill="#cbd5e1" font-size="10.5">1層目で8マス列や隅3×3の複雑な石並びを一発で32次元特徴へ変換。</text>
+    <text x="1234" y="1046" fill="#cbd5e1" font-size="10.5">通常CNNなら何層も必要な「辺・隅の定形認識」を最初から完了。</text>
+
+    <!-- Point 2 -->
+    <rect x="1224" y="1059" width="402" height="54" rx="7" fill="#3b0764" stroke="#c084fc" stroke-width="1"/>
+    <text x="1234" y="1077" fill="#e9d5ff" font-size="11.5" font-weight="700">2. オセロの石返し軸に完全一致した 5分岐空間ミキサー</text>
+    <text x="1234" y="1093" fill="#cbd5e1" font-size="10.5">縦・横・主対角・副対角を1層で端から端まで直接混合＋位置別3×3。</text>
+    <text x="1234" y="1107" fill="#cbd5e1" font-size="10.5">通常の3×3 CNNでは7層かかる遠距離の石返し連鎖を1ブロックで捕捉。</text>
+
+    <!-- Point 3 -->
+    <rect x="1224" y="1120" width="402" height="54" rx="7" fill="#4c0519" stroke="#fb7185" stroke-width="1"/>
+    <text x="1234" y="1138" fill="#fecdd3" font-size="11.5" font-weight="700">3. 回転・反転の非共有＋位置保持ヘッド</text>
+    <text x="1234" y="1154" fill="#cbd5e1" font-size="10.5">表引き・5分岐・最終ヘッド(64×32)まですべて座標固有の重みを使用。</text>
+    <text x="1234" y="1168" fill="#cbd5e1" font-size="10.5">対称性は構造で縛らず、学習時の D4 8対称拡張で自然に習得。</text>
+
+    <!-- Point 4 -->
+    <rect x="1224" y="1181" width="402" height="52" rx="7" fill="#451a03" stroke="#fbbf24" stroke-width="1"/>
+    <text x="1234" y="1199" fill="#fde68a" font-size="11.5" font-weight="700">4. 全60フェーズ単一モデルを実現する FiLM ＋ SE</text>
+    <text x="1234" y="1215" fill="#cbd5e1" font-size="10.5">空きマス数・着手可能数・石差から全6層の正規化と重要チャネルを</text>
+    <text x="1234" y="1228" fill="#cbd5e1" font-size="10.5">動的に切替。フェーズ分割なしで序盤〜終盤まで高精度評価。</text>
+  </g>
+</svg>
