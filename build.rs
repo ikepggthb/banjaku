@@ -32,6 +32,7 @@ fn main() {
     println!("cargo:rerun-if-changed=linetable.hip");
     println!("cargo:rerun-if-changed=linetable_v2.hip");
     println!("cargo:rerun-if-changed=linetable_v3.hip");
+    println!("cargo:rerun-if-changed=linetable_v4.hip");
     println!("cargo:rerun-if-env-changed=HIP_ARCH");
     println!("cargo:rerun-if-env-changed=ROCM_PATH");
     println!("cargo:rerun-if-env-changed=HIPCC");
@@ -70,10 +71,18 @@ fn main() {
         &manifest_dir.join("linetable_v3.hip"),
         &out_dir.join("liblinetable_v3.so"),
     );
+    compile_hip(
+        &hipcc,
+        &rocm_path,
+        &hip_arch,
+        &manifest_dir.join("linetable_v4.hip"),
+        &out_dir.join("liblinetable_v4.so"),
+    );
 
     println!("cargo:rustc-link-lib=dylib=linetable");
     println!("cargo:rustc-link-lib=dylib=linetable_v2");
     println!("cargo:rustc-link-lib=dylib=linetable_v3");
+    println!("cargo:rustc-link-lib=dylib=linetable_v4");
     println!("cargo:rustc-link-lib=dylib=rocblas");
     println!("cargo:rustc-link-search=native={}", out_dir.display());
     println!("cargo:rustc-link-search=native={rocm_path}/lib");

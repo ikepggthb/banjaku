@@ -78,6 +78,26 @@ unsafe extern "C" {
         b: i32,
         pred_out: *mut f32,
     );
+
+    fn ltv4_create(
+        max_b: i32,
+        c_emb: i32,
+        c: i32,
+        n_blocks: i32,
+        n_heads: i32,
+        use_bf16: i32,
+        seed: u64,
+    ) -> *mut c_void;
+    fn ltv4_destroy(ctx: *mut c_void);
+    fn ltv4_load_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
+    fn ltv4_eval_batch(
+        ctx: *mut c_void,
+        player: *const u64,
+        opponent: *const u64,
+        sym_ids: *const u8,
+        b: i32,
+        pred_out: *mut f32,
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -394,6 +414,7 @@ enum EvalBackend {
     V1,
     V2,
     V3,
+    V4,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -418,6 +439,13 @@ enum DetectedModel {
         heads: i32,
         step: u64,
     },
+    V4 {
+        c_emb: i32,
+        channels: i32,
+        blocks: i32,
+        heads: i32,
+        step: u64,
+    },
 }
 
 fn parse_model_header(hdr: &[u8]) -> Option<DetectedModel> {
@@ -430,7 +458,24 @@ fn parse_model_header(hdr: &[u8]) -> Option<DetectedModel> {
     let rd_u32 = |off: usize| -> u32 {
         u32::from_le_bytes(hdr[off..off + 4].try_into().unwrap())
     };
-    if &hdr[0..8] == b"LTV30001" {
+    if &hdr[0..8] == b"LTV40001" {
+        let c_emb = rd_i32(8);
+        let channels = rd_i32(12);
+        let blocks = rd_i32(16);
+        let heads = rd_i32(20);
+        let step = if hdr.len() >= 40 {
+            u64::from_le_bytes(hdr[32..40].try_into().unwrap())
+        } else {
+            0
+        };
+        Some(DetectedModel::V4 {
+            c_emb,
+            channels,
+            blocks,
+            heads,
+            step,
+        })
+    } else if &hdr[0..8] == b"LTV30001" {
         let c_emb = rd_i32(8);
         let channels = rd_i32(12);
         let blocks = rd_i32(16);
@@ -513,6 +558,39 @@ impl GpuLineTableEval {
         let cstr = CString::new(weights_path.to_str().expect("utf8 weights path")).unwrap();
         let detected = detect_model_header(weights_path);
         let (ctx, backend, effective_d4_avg) = match detected {
+            Some(DetectedModel::V4 {
+                c_emb: hc_emb,
+                channels: hc,
+                blocks: hblk,
+                heads: hheads,
+                step,
+            }) => {
+                if d4_avg > 1 {
+                    eprintln!(
+                        "[eval] Note: LineTableNet v4 is exact D4-invariant; forcing d4_avg=1 (requested {})",
+                        d4_avg
+                    );
+                }
+                eprintln!(
+                    "[eval] Loaded LineTableNet v4 (C_emb={}, C={}, Blocks={}, Heads={}, step={}, bf16={}) from {}",
+                    hc_emb, hc, hblk, hheads, step, use_bf16, weights_path.display()
+                );
+                let ctx = unsafe {
+                    ltv4_create(
+                        max_b as i32,
+                        hc_emb,
+                        hc,
+                        hblk,
+                        hheads,
+                        i32::from(use_bf16),
+                        1,
+                    )
+                };
+                assert!(!ctx.is_null(), "ltv4_create failed");
+                let rc = unsafe { ltv4_load_weights(ctx, cstr.as_ptr()) };
+                assert_eq!(rc, 0, "failed to load v4 weights from {}", weights_path.display());
+                (ctx, EvalBackend::V4, 1usize)
+            }
             Some(DetectedModel::V3 {
                 c_emb: hc_emb,
                 channels: hc,
@@ -654,6 +732,9 @@ impl GpuLineTableEval {
             EvalBackend::V3 => unsafe {
                 ltv3_eval_batch(self.ctx, player, opponent, sym_ids, b, pred_out);
             },
+            EvalBackend::V4 => unsafe {
+                ltv4_eval_batch(self.ctx, player, opponent, sym_ids, b, pred_out);
+            },
         }
     }
 }
@@ -664,6 +745,7 @@ impl Drop for GpuLineTableEval {
             EvalBackend::V1 => unsafe { lt_destroy(self.ctx) },
             EvalBackend::V2 => unsafe { ltv2_destroy(self.ctx) },
             EvalBackend::V3 => unsafe { ltv3_destroy(self.ctx) },
+            EvalBackend::V4 => unsafe { ltv4_destroy(self.ctx) },
         }
     }
 }

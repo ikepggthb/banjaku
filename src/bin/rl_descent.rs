@@ -27,7 +27,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::Instant;
 
 // ---------------------------------------------------------------------------
-// Native HIP LineTableNet v2 FFI (liblinetable_v2.so)
+// Native HIP LineTableNet v2 / v3 FFI (liblinetable_v2.so + liblinetable_v3.so)
 // ---------------------------------------------------------------------------
 
 unsafe extern "C" {
@@ -52,6 +52,74 @@ unsafe extern "C" {
         pred_out: *mut f32,
     );
     fn ltv2_train_step(
+        ctx: *mut c_void,
+        player: *const u64,
+        opponent: *const u64,
+        target: *const f32,
+        sym_ids: *const u8,
+        b: i32,
+        lr_emb: f32,
+        lr_dense: f32,
+        huber_delta: f32,
+        out_loss: *mut f32,
+        out_mae: *mut f32,
+    );
+
+    fn ltv3_create(
+        max_b: i32,
+        c_emb: i32,
+        c: i32,
+        n_blocks: i32,
+        n_heads: i32,
+        use_bf16: i32,
+        seed: u64,
+    ) -> *mut c_void;
+    fn ltv3_destroy(ctx: *mut c_void);
+    fn ltv3_load_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
+    fn ltv3_save_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
+    fn ltv3_eval_batch(
+        ctx: *mut c_void,
+        player: *const u64,
+        opponent: *const u64,
+        sym_ids: *const u8,
+        b: i32,
+        pred_out: *mut f32,
+    );
+    fn ltv3_train_step(
+        ctx: *mut c_void,
+        player: *const u64,
+        opponent: *const u64,
+        target: *const f32,
+        sym_ids: *const u8,
+        b: i32,
+        lr_emb: f32,
+        lr_dense: f32,
+        huber_delta: f32,
+        out_loss: *mut f32,
+        out_mae: *mut f32,
+    );
+
+    fn ltv4_create(
+        max_b: i32,
+        c_emb: i32,
+        c: i32,
+        n_blocks: i32,
+        n_heads: i32,
+        use_bf16: i32,
+        seed: u64,
+    ) -> *mut c_void;
+    fn ltv4_destroy(ctx: *mut c_void);
+    fn ltv4_load_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
+    fn ltv4_save_weights(ctx: *mut c_void, path: *const std::ffi::c_char) -> i32;
+    fn ltv4_eval_batch(
+        ctx: *mut c_void,
+        player: *const u64,
+        opponent: *const u64,
+        sym_ids: *const u8,
+        b: i32,
+        pred_out: *mut f32,
+    );
+    fn ltv4_train_step(
         ctx: *mut c_void,
         player: *const u64,
         opponent: *const u64,
@@ -635,7 +703,25 @@ trait BatchEval {
     fn eval_batch(&mut self, boards: &[Board]) -> Vec<f32>;
 }
 
-struct V2Header {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ModelVersion {
+    V2,
+    V3,
+    V4,
+}
+
+impl ModelVersion {
+    fn label(self) -> &'static str {
+        match self {
+            ModelVersion::V2 => "v2",
+            ModelVersion::V3 => "v3",
+            ModelVersion::V4 => "v4",
+        }
+    }
+}
+
+struct ModelHeader {
+    version: ModelVersion,
     c_emb: i32,
     c: i32,
     n_blocks: i32,
@@ -643,14 +729,27 @@ struct V2Header {
     step: u64,
 }
 
-fn read_v2_header(path: &PathBuf) -> V2Header {
+fn read_model_header(path: &PathBuf) -> ModelHeader {
     let mut f = File::open(path).unwrap_or_else(|e| panic!("failed to open {}: {e}", path.display()));
     let mut buf = [0u8; 40];
-    f.read_exact(&mut buf).expect("failed to read .ltv2 header");
-    assert_eq!(&buf[0..8], b"LTV20001", "expected LTV20001 magic in {}", path.display());
+    f.read_exact(&mut buf).expect("failed to read .ltv2/.ltv3 header");
+    let version = if &buf[0..8] == b"LTV20001" {
+        ModelVersion::V2
+    } else if &buf[0..8] == b"LTV30001" {
+        ModelVersion::V3
+    } else if &buf[0..8] == b"LTV40001" {
+        ModelVersion::V4
+    } else {
+        panic!(
+            "expected LTV20001/LTV30001/LTV40001 magic in {}, got {:?}",
+            path.display(),
+            &buf[0..8]
+        );
+    };
     let rd_i32 = |o: usize| i32::from_le_bytes(buf[o..o + 4].try_into().unwrap());
     let step = u64::from_le_bytes(buf[32..40].try_into().unwrap());
-    V2Header {
+    ModelHeader {
+        version,
         c_emb: rd_i32(8),
         c: rd_i32(12),
         n_blocks: rd_i32(16),
@@ -659,7 +758,8 @@ fn read_v2_header(path: &PathBuf) -> V2Header {
     }
 }
 
-struct GpuV2Trainer {
+struct GpuTrainer {
+    version: ModelVersion,
     ctx: *mut c_void,
     max_b: usize,
     pl_buf: Vec<u64>,
@@ -667,26 +767,53 @@ struct GpuV2Trainer {
     out_buf: Vec<f32>,
 }
 
-impl GpuV2Trainer {
-    fn new(weights_path: &PathBuf, max_b: usize, use_bf16: bool, seed: u64) -> (Self, V2Header) {
-        let hdr = read_v2_header(weights_path);
+impl GpuTrainer {
+    fn new(weights_path: &PathBuf, max_b: usize, use_bf16: bool, seed: u64) -> (Self, ModelHeader) {
+        let hdr = read_model_header(weights_path);
         let ctx = unsafe {
-            ltv2_create(
-                max_b as i32,
-                hdr.c_emb,
-                hdr.c,
-                hdr.n_blocks,
-                hdr.n_heads,
-                i32::from(use_bf16),
-                seed,
-            )
+            match hdr.version {
+                ModelVersion::V2 => ltv2_create(
+                    max_b as i32,
+                    hdr.c_emb,
+                    hdr.c,
+                    hdr.n_blocks,
+                    hdr.n_heads,
+                    i32::from(use_bf16),
+                    seed,
+                ),
+                ModelVersion::V3 => ltv3_create(
+                    max_b as i32,
+                    hdr.c_emb,
+                    hdr.c,
+                    hdr.n_blocks,
+                    hdr.n_heads,
+                    i32::from(use_bf16),
+                    seed,
+                ),
+                ModelVersion::V4 => ltv4_create(
+                    max_b as i32,
+                    hdr.c_emb,
+                    hdr.c,
+                    hdr.n_blocks,
+                    hdr.n_heads,
+                    i32::from(use_bf16),
+                    seed,
+                ),
+            }
         };
-        assert!(!ctx.is_null(), "ltv2_create failed");
+        assert!(!ctx.is_null(), "lt{}_create failed", hdr.version.label());
         let cstr = CString::new(weights_path.to_str().expect("utf8 path")).unwrap();
-        let rc = unsafe { ltv2_load_weights(ctx, cstr.as_ptr()) };
-        assert_eq!(rc, 0, "ltv2_load_weights failed on {}", weights_path.display());
+        let rc = unsafe {
+            match hdr.version {
+                ModelVersion::V2 => ltv2_load_weights(ctx, cstr.as_ptr()),
+                ModelVersion::V3 => ltv3_load_weights(ctx, cstr.as_ptr()),
+                ModelVersion::V4 => ltv4_load_weights(ctx, cstr.as_ptr()),
+            }
+        };
+        assert_eq!(rc, 0, "lt{}_load_weights failed on {}", hdr.version.label(), weights_path.display());
         (
             Self {
+                version: hdr.version,
                 ctx,
                 max_b,
                 pl_buf: Vec::with_capacity(max_b),
@@ -699,8 +826,14 @@ impl GpuV2Trainer {
 
     fn save(&self, path: &PathBuf) {
         let cstr = CString::new(path.to_str().expect("utf8 path")).unwrap();
-        let rc = unsafe { ltv2_save_weights(self.ctx, cstr.as_ptr()) };
-        assert_eq!(rc, 0, "ltv2_save_weights failed to {}", path.display());
+        let rc = unsafe {
+            match self.version {
+                ModelVersion::V2 => ltv2_save_weights(self.ctx, cstr.as_ptr()),
+                ModelVersion::V3 => ltv3_save_weights(self.ctx, cstr.as_ptr()),
+                ModelVersion::V4 => ltv4_save_weights(self.ctx, cstr.as_ptr()),
+            }
+        };
+        assert_eq!(rc, 0, "lt{}_save_weights failed to {}", self.version.label(), path.display());
     }
 
     fn train_step(
@@ -717,31 +850,65 @@ impl GpuV2Trainer {
         let mut loss = 0.0f32;
         let mut mae = 0.0f32;
         unsafe {
-            ltv2_train_step(
-                self.ctx,
-                pl.as_ptr(),
-                op.as_ptr(),
-                tgt.as_ptr(),
-                std::ptr::null(),
-                b as i32,
-                lr_emb,
-                lr_dense,
-                huber_delta,
-                &mut loss,
-                &mut mae,
-            );
+            match self.version {
+                ModelVersion::V2 => ltv2_train_step(
+                    self.ctx,
+                    pl.as_ptr(),
+                    op.as_ptr(),
+                    tgt.as_ptr(),
+                    std::ptr::null(),
+                    b as i32,
+                    lr_emb,
+                    lr_dense,
+                    huber_delta,
+                    &mut loss,
+                    &mut mae,
+                ),
+                ModelVersion::V3 => ltv3_train_step(
+                    self.ctx,
+                    pl.as_ptr(),
+                    op.as_ptr(),
+                    tgt.as_ptr(),
+                    std::ptr::null(),
+                    b as i32,
+                    lr_emb,
+                    lr_dense,
+                    huber_delta,
+                    &mut loss,
+                    &mut mae,
+                ),
+                ModelVersion::V4 => ltv4_train_step(
+                    self.ctx,
+                    pl.as_ptr(),
+                    op.as_ptr(),
+                    tgt.as_ptr(),
+                    std::ptr::null(),
+                    b as i32,
+                    lr_emb,
+                    lr_dense,
+                    huber_delta,
+                    &mut loss,
+                    &mut mae,
+                ),
+            }
         }
         (loss, mae)
     }
 }
 
-impl Drop for GpuV2Trainer {
+impl Drop for GpuTrainer {
     fn drop(&mut self) {
-        unsafe { ltv2_destroy(self.ctx) };
+        unsafe {
+            match self.version {
+                ModelVersion::V2 => ltv2_destroy(self.ctx),
+                ModelVersion::V3 => ltv3_destroy(self.ctx),
+                ModelVersion::V4 => ltv4_destroy(self.ctx),
+            }
+        }
     }
 }
 
-impl BatchEval for GpuV2Trainer {
+impl BatchEval for GpuTrainer {
     fn eval_batch(&mut self, boards: &[Board]) -> Vec<f32> {
         let n = boards.len();
         if n == 0 {
@@ -758,14 +925,32 @@ impl BatchEval for GpuV2Trainer {
                 self.op_buf.push(bd.o);
             }
             unsafe {
-                ltv2_eval_batch(
-                    self.ctx,
-                    self.pl_buf.as_ptr(),
-                    self.op_buf.as_ptr(),
-                    std::ptr::null(),
-                    b as i32,
-                    self.out_buf.as_mut_ptr(),
-                );
+                match self.version {
+                    ModelVersion::V2 => ltv2_eval_batch(
+                        self.ctx,
+                        self.pl_buf.as_ptr(),
+                        self.op_buf.as_ptr(),
+                        std::ptr::null(),
+                        b as i32,
+                        self.out_buf.as_mut_ptr(),
+                    ),
+                    ModelVersion::V3 => ltv3_eval_batch(
+                        self.ctx,
+                        self.pl_buf.as_ptr(),
+                        self.op_buf.as_ptr(),
+                        std::ptr::null(),
+                        b as i32,
+                        self.out_buf.as_mut_ptr(),
+                    ),
+                    ModelVersion::V4 => ltv4_eval_batch(
+                        self.ctx,
+                        self.pl_buf.as_ptr(),
+                        self.op_buf.as_ptr(),
+                        std::ptr::null(),
+                        b as i32,
+                        self.out_buf.as_mut_ptr(),
+                    ),
+                }
             }
             for i in 0..b {
                 res[start + i] = self.out_buf[i].clamp(-64.0, 64.0);
@@ -1811,7 +1996,7 @@ fn load_test_capped(data_dir: &PathBuf, cap_per_phase: usize) -> Vec<PhaseTest> 
     out
 }
 
-fn eval_iter2_mae(eval: &mut GpuV2Trainer, tests: &[PhaseTest]) -> (f64, f64, f64) {
+fn eval_iter2_mae(eval: &mut GpuTrainer, tests: &[PhaseTest]) -> (f64, f64, f64) {
     let mut tot_abs = 0.0f64;
     let mut tot_sq = 0.0f64;
     let mut tot_n = 0usize;
@@ -2299,14 +2484,14 @@ struct Args {
     /// Run pure CPU unit tests and exit
     #[arg(long)]
     self_test: bool,
-    /// Initial LineTableNet v2 weights (.ltv2)
-    #[arg(long, default_value = "local/models/linetable_v2_c256_b6_all60_100k.ltv2")]
+    /// Initial LineTableNet v2/v3 weights (.ltv2 or .ltv3)
+    #[arg(long, default_value = "local/models/linetable_v3_c256_b8_all60_150k.ltv3")]
     load: PathBuf,
-    /// Path to save best RL checkpoint (.ltv2)
-    #[arg(long, default_value = "local/models/linetable_v2_rl_best.ltv2")]
+    /// Path to save best RL checkpoint (.ltv2 or .ltv3)
+    #[arg(long, default_value = "local/models/linetable_v3_rl_best.ltv3")]
     save: PathBuf,
-    /// Path to save latest RL checkpoint after every cycle (.ltv2)
-    #[arg(long, default_value = "local/models/linetable_v2_rl_latest.ltv2")]
+    /// Path to save latest RL checkpoint after every cycle (.ltv2 or .ltv3)
+    #[arg(long, default_value = "local/models/linetable_v3_rl_latest.ltv3")]
     save_latest: PathBuf,
     /// XOT openings file (first 20 used for Edax eval, rest for self-play diversity)
     #[arg(long, default_value = "/home/azure/dev/deft-reversi/local/openings/xot/openingslarge.txt")]
@@ -2433,13 +2618,14 @@ fn main() {
     }
 
     let max_b = args.train_batch.max(args.infer_batch).max(1024);
-    let (mut gpu, hdr) = GpuV2Trainer::new(&args.load, max_b, !args.fp32, args.seed);
+    let (mut gpu, hdr) = GpuTrainer::new(&args.load, max_b, !args.fp32, args.seed);
     println!(
-        "=== Athénan Completed Descent + Tree Learning RL (LineTableNet v2) ===\n\
+        "=== Athénan Completed Descent + Tree Learning RL (LineTableNet {}) ===\n\
          Model: C_emb={}, C={}, Blocks={}, Heads={}, init_step={}, bf16={} ({})\n\
          Config: cycles={}, parallel_games={}, games/cycle={}, iters/mv={}, leaf_exact={}, min_visits={}, mode={:?}\n\
          Start: random_start_prob={:.2} (emp={}..={}) | Replay: mu={}, delta={:.1}, ord_eps_min={:.2}, anchor_ratio={:.2}\n\
          Optim: lr_emb={:.1e}, lr_dense={:.1e}, warmup={} | Openings: {} XOT + {} held-out eval pairs",
+        hdr.version.label(),
         hdr.c_emb,
         hdr.c,
         hdr.n_blocks,
