@@ -2362,6 +2362,35 @@ impl BatchEval for MockEval {
     }
 }
 
+fn sample_pure_random_boards(count: usize, min_emp: u32, max_emp: u32, rng: &mut StdRng) -> Vec<Board> {
+    let lo = min_emp.clamp(2, 58);
+    let hi = max_emp.clamp(lo, 58);
+    let mut out = Vec::with_capacity(count);
+    while out.len() < count {
+        let target_emp = rng.gen_range(lo..=hi);
+        let mut b = Board::initial();
+        while b.empties() > target_emp && !b.is_terminal() {
+            let legal = b.legal_moves();
+            if legal == 0 {
+                b = b.pass();
+                continue;
+            }
+            let n_moves = legal.count_ones();
+            let pick = rng.gen_range(0..n_moves);
+            let mut m = legal;
+            for _ in 0..pick {
+                m &= m - 1;
+            }
+            let sq = m.trailing_zeros() as u8;
+            b = b.play(sq);
+        }
+        if !b.is_terminal() && b.empties() >= lo && b.empties() <= hi {
+            out.push(b);
+        }
+    }
+    out
+}
+
 fn run_self_test() {
     println!("=== rl_descent CPU self-test ===");
     // 1. Verify Completed Descent finds exact minimax score on a 7-empty endgame board
@@ -2472,6 +2501,20 @@ fn run_self_test() {
     assert!(counts[0] > counts[1] && counts[1] > counts[2] && counts[2] > counts[3]);
     println!("  4. Ordinal Distribution rank counts (4000 draws, U[0,1]): {:?} OK", counts);
 
+    // 5. Verify pure-random playout start board generator
+    let rboards = sample_pure_random_boards(64, 12, 52, &mut rng);
+    assert_eq!(rboards.len(), 64);
+    let (mut emin, mut emax) = (64u32, 0u32);
+    for b in &rboards {
+        assert!(!b.is_terminal());
+        assert_eq!(b.p & b.o, 0);
+        let e = b.empties();
+        assert!((12..=52).contains(&e));
+        emin = emin.min(e);
+        emax = emax.max(e);
+    }
+    println!("  5. Pure-random playout generator (64 boards, emp={}..={}) OK", emin, emax);
+
     println!("ALL RL_DESCENT SELF-TESTS PASSED!");
 }
 
@@ -2523,13 +2566,16 @@ struct Args {
     /// Minimum Descent backup visits to harvest an unresolved internal node (exact nodes always kept)
     #[arg(long, default_value_t = 1)]
     min_visits: u32,
-    /// Probability of starting a self-play game from a random realistic Iter 2 train.rd board
+    /// Probability of starting a self-play game from a random start board (Iter 2 or --pure-random-start)
     #[arg(long, default_value_t = 0.0)]
     random_start_prob: f64,
-    /// Min empties for random-start boards from Iter 2 train.rd
+    /// Generate random start boards by playing purely random legal moves from initial board (no Iter 2 dependency)
+    #[arg(long)]
+    pure_random_start: bool,
+    /// Min empties for random-start boards
     #[arg(long, default_value_t = 14)]
     random_start_min_emp: u32,
-    /// Max empties for random-start boards from Iter 2 train.rd
+    /// Max empties for random-start boards
     #[arg(long, default_value_t = 48)]
     random_start_max_emp: u32,
     /// Completion mode: `score` (unbiased disc-diff) or `wdl` (paper Alg 11)
@@ -2623,7 +2669,7 @@ fn main() {
         "=== Athénan Completed Descent + Tree Learning RL (LineTableNet {}) ===\n\
          Model: C_emb={}, C={}, Blocks={}, Heads={}, init_step={}, bf16={} ({})\n\
          Config: cycles={}, parallel_games={}, games/cycle={}, iters/mv={}, leaf_exact={}, min_visits={}, mode={:?}\n\
-         Start: random_start_prob={:.2} (emp={}..={}) | Replay: mu={}, delta={:.1}, ord_eps_min={:.2}, anchor_ratio={:.2}\n\
+         Start: random_start_prob={:.2} (pure_random={}, emp={}..={}) | Replay: mu={}, delta={:.1}, ord_eps_min={:.2}, anchor_ratio={:.2}\n\
          Optim: lr_emb={:.1e}, lr_dense={:.1e}, warmup={} | Openings: {} XOT + {} held-out eval pairs",
         hdr.version.label(),
         hdr.c_emb,
@@ -2641,6 +2687,7 @@ fn main() {
         args.min_visits,
         mode,
         args.random_start_prob,
+        args.pure_random_start,
         args.random_start_min_emp,
         args.random_start_max_emp,
         args.replay_mu,
@@ -2655,7 +2702,7 @@ fn main() {
     );
 
     let tests = load_test_capped(&args.data, args.eval_mae_cap);
-    let mut anchors = if args.anchor_ratio > 0.0 || args.random_start_prob > 0.0 {
+    let mut anchors = if args.anchor_ratio > 0.0 || (args.random_start_prob > 0.0 && !args.pure_random_start) {
         Some(AnchorStreams::open(&args.data))
     } else {
         None
@@ -2684,17 +2731,26 @@ fn main() {
 
     let mut rng = StdRng::seed_from_u64(args.seed ^ 0x1234_5678);
     let init_random_starts = if args.random_start_prob > 0.0 {
-        anchors
-            .as_mut()
-            .map(|a| {
-                a.sample_start_boards(
-                    (args.games_per_cycle + args.parallel_games) * 2,
-                    args.random_start_min_emp,
-                    args.random_start_max_emp,
-                    &mut rng,
-                )
-            })
-            .unwrap_or_default()
+        if args.pure_random_start {
+            sample_pure_random_boards(
+                (args.games_per_cycle + args.parallel_games) * 2,
+                args.random_start_min_emp,
+                args.random_start_max_emp,
+                &mut rng,
+            )
+        } else {
+            anchors
+                .as_mut()
+                .map(|a| {
+                    a.sample_start_boards(
+                        (args.games_per_cycle + args.parallel_games) * 2,
+                        args.random_start_min_emp,
+                        args.random_start_max_emp,
+                        &mut rng,
+                    )
+                })
+                .unwrap_or_default()
+        }
     } else {
         Vec::new()
     };
@@ -2721,9 +2777,17 @@ fn main() {
     let mut tg_b = vec![0.0f32; args.train_batch];
 
     for cycle in 1..=args.cycles {
-        // Refill random realistic start boards from Iter 2 train.rd every cycle
+        // Refill random start boards every cycle (pure random playouts or Iter 2 train.rd)
         if args.random_start_prob > 0.0 {
-            if let Some(ref mut anc) = anchors {
+            if args.pure_random_start {
+                let starts = sample_pure_random_boards(
+                    (args.games_per_cycle + args.parallel_games) * 2,
+                    args.random_start_min_emp,
+                    args.random_start_max_emp,
+                    &mut rng,
+                );
+                runner.set_random_starts(starts);
+            } else if let Some(ref mut anc) = anchors {
                 let starts = anc.sample_start_boards(
                     (args.games_per_cycle + args.parallel_games) * 2,
                     args.random_start_min_emp,
